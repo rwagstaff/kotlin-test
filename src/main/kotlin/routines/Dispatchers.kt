@@ -1,3 +1,5 @@
+package routines
+
 import kotlinx.coroutines.*
 
 // Run with -Dkotlinx.coroutines.debug

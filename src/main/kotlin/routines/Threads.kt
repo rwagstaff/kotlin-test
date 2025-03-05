@@ -1,4 +1,5 @@
-import kotlinx.coroutines.joinAll
+package routines
+
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 

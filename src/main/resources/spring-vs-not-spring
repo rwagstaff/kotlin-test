@@ -1,0 +1,32 @@
+##
+
+Kafka vs Kafka Streams
+
+Good Article on differences between kafka & Kafka Streams
+
+https://www.baeldung.com/java-kafka-streams-vs-kafka-consumer
+
+Note that Apex only use stateless processing, stateful could be useful for the aggregating messages in the future.
+KTables etc are only available in Kafka Streams.
+
+Spring Cloud Stream vs Kafka Streams
+
+# Learning
+
+Confluent is the best resource for learning Kafka Streams. All their examples do not use Spring
+
+
+# Configuration
+
+In Spring the KafkaStream object is hidden behind a S
+
+
+# Testing
+
+1. Disadvantage of using Spring was having the disable kafka auto configuration to avoid the kafka server starting up during other integration test.
+
+An example can be seen here
+
+https://gitlab.com/HnBI/in-store/apex/-/blob/main/service/src/test/kotlin/com/hollandandbarrett/instore/apex/controller/CorsConfigTest.kt?ref_type=heads#L41
+
+

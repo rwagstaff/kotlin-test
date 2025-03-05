@@ -1,4 +1,6 @@
-import Animal.*
+package routines
+
+import routines.Animal.*
 
 /**
  * Sealed classes and interfaces represent restricted class hierarchies that provide more control over inheritance.

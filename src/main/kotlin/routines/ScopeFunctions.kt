@@ -1,3 +1,5 @@
+package routines
+
 class Car(var colour: String, val model: String) {
     fun changeColour(colour: String) {
         this.colour = colour;
@@ -32,5 +34,25 @@ fun main() {
         // Different way of accessing properties
         colour = "Green"
         changeColour("Grey")
+    }
+}
+
+class StudentData() {
+    var name: String = ""
+    var age: Int = 0
+    var percentage: Double = 0.0
+}
+
+val student = StudentData().apply {
+    name = "John"
+    age = 25
+    percentage = 90.0
+}
+
+
+
+fun String.transform(): StudentData {
+    this.apply {
+        return StudentData()
     }
 }

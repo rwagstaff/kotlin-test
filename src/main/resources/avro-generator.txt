@@ -1,0 +1,124 @@
+package hb.testdata
+
+import com.squareup.kotlinpoet.ANY
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.FileSpec
+import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.asTypeName
+import io.github.oshai.kotlinlogging.KotlinLogging
+import org.apache.avro.Schema
+
+val log = KotlinLogging.logger { }
+
+fun generateDataClassFromAvro(schema: Schema, packageName: String): FileSpec {
+    val fileSpecBuilder = FileSpec.builder(packageName, schema.name)
+    val records = mutableListOf<Schema>()
+    addRecords(schema, records)
+    val types = records.map { toTypeBuilder(it, packageName) }
+    types.forEach { fileSpecBuilder.addType(it.build()) }
+    return fileSpecBuilder.build()
+}
+
+fun toTypeBuilder(schema: Schema, packageName: String): TypeSpec.Builder {
+    val (funSpec, properties) = constructorSpec(schema, packageName)
+
+    return TypeSpec.classBuilder(schema.name).addModifiers(KModifier.DATA).primaryConstructor(funSpec)
+        .addProperties(properties).addAnnotation(ClassName("kotlinx.serialization", "Serializable"))
+}
+
+fun addRecords(schema: Schema, records: MutableList<Schema> = mutableListOf()) {
+    if (schema.type == Schema.Type.NULL) {
+        return
+    } else {
+        val schemas = getNestedSchemas(schema, records)
+        schemas.forEach { addRecords(it, records) }
+    }
+}
+
+private fun getNestedSchemas(schema: Schema, records: MutableList<Schema>): List<Schema> {
+    return if (isRecord(schema) && records.find { it.name == schema.name } == null) {
+        log.info { "Processing record ${schema.name}" }
+        records.add(schema)
+        schema.fields.map { it.schema() }
+    } else if (isArray(schema)) {
+        listOf(schema.elementType)
+    } else if (schema.type == Schema.Type.UNION) {
+        schema.types
+    } else if (isMap(schema)) {
+        listOf(schema.valueType)
+    } else {
+        listOf()
+    }
+}
+
+private fun constructorSpec(schema: Schema, packageName: String): Pair<FunSpec, List<PropertySpec>> {
+    val funSpec = FunSpec.constructorBuilder()
+    val properties = schema.fields.map { field ->
+        val fieldName = field.name()
+        log.info { "Processing field $fieldName" }
+
+        val nullable = isNullable(field.schema())
+        val fieldType = getKotlinType(field.schema(), packageName).copy(nullable = nullable)
+        val propertySpec = PropertySpec.builder(fieldName, fieldType).initializer(fieldName)
+
+        funSpec.addParameter(fieldName, fieldType)
+
+        return@map propertySpec.build()
+    }
+
+    return funSpec.build() to properties
+}
+
+private fun isNullable(schema: Schema): Boolean {
+    return schema.type == Schema.Type.UNION && schema.types.any { it.type == Schema.Type.NULL }
+}
+
+private fun isRecord(schema: Schema): Boolean {
+    return schema.type == Schema.Type.RECORD
+}
+
+private fun isArray(schema: Schema): Boolean {
+    return schema.type == Schema.Type.ARRAY
+}
+
+private fun isMap(schema: Schema): Boolean {
+    return schema.type == Schema.Type.MAP
+}
+
+fun getKotlinType(avroSchema: Schema, packageName: String): TypeName {
+    return when (avroSchema.type) {
+        Schema.Type.STRING -> String::class.asTypeName()
+        Schema.Type.INT -> Int::class.asTypeName()
+        Schema.Type.LONG -> Long::class.asTypeName()
+        Schema.Type.FLOAT -> Float::class.asTypeName()
+        Schema.Type.DOUBLE -> Double::class.asTypeName()
+        Schema.Type.BOOLEAN -> Boolean::class.asTypeName()
+        Schema.Type.RECORD -> ClassName(packageName, avroSchema.name)
+        Schema.Type.ARRAY -> {
+            val elementTypeName = getKotlinType(avroSchema.elementType, packageName)
+            return List::class.asTypeName().parameterizedBy(elementTypeName)
+        }
+
+        Schema.Type.MAP -> {
+            val valueTypeName = getKotlinType(avroSchema.valueType, packageName)
+            return Map::class.asTypeName().parameterizedBy(String::class.asTypeName(), valueTypeName)
+        }
+
+        Schema.Type.UNION -> {
+            val nonNullSchema = avroSchema.types.find { it.type != Schema.Type.NULL }
+            if (nonNullSchema != null) {
+                getKotlinType(nonNullSchema, packageName)
+            } else {
+                // For unsupported cases, we use TypeName.ANY
+                ANY
+            }
+        }
+        // For unsupported cases, we use TypeName.ANY
+        else -> ANY
+    }
+}

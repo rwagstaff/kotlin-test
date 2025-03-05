@@ -1,6 +1,7 @@
+package routines
+
 import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.concurrent.thread
 
 //suspend fun main() = coroutineScope {
 //    launch {

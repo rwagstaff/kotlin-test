@@ -1,5 +1,6 @@
+package routines
+
 import kotlinx.coroutines.*
-import kotlin.math.log
 
 fun main() = runBlocking {
 
