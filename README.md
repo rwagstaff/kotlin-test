@@ -17,6 +17,9 @@ Strings
 
 Streams
 
+1. When would you use a parallel stream vs a normal stream?
+2. What would be a bad use case for a parallel stream?
+
 Kotlin
 
 1. What is the difference between val and var? What is immutability?
