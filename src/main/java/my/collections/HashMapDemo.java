@@ -29,6 +29,9 @@ public class HashMapDemo {
         map.put("BB", "BB");
         System.out.println(hashIndex("Aa", capacity));
         System.out.println(hashIndex("BB", capacity));
+        System.out.println("Aa hashcode: " + "Aa".hashCode());
+        System.out.println("BB hashcode: " + "BB".hashCode());
+
 
         // HashMap is now this, Aa and BB are in the same bucket, linked via node.next (like linked list)
         //| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
