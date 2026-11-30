@@ -1,5 +1,7 @@
 # kotlin-test
 
+Use JDK 25 and run `./gradlew build` to compile the exercises and run the tests.
+
 Interview Questions
 
 Collections
